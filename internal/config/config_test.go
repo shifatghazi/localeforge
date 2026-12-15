@@ -14,3 +14,15 @@ func TestCleanPostgresDSN(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstEnvPrefersUnpooled(t *testing.T) {
+	t.Setenv("DATABASE_URL", "pooled")
+	t.Setenv("DATABASE_URL_UNPOOLED", "direct")
+	if got := firstEnv("PG_DSN", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING", "DATABASE_URL"); got != "direct" {
+		t.Fatalf("got %q", got)
+	}
+	t.Setenv("PG_DSN", "explicit")
+	if got := firstEnv("PG_DSN", "DATABASE_URL_UNPOOLED", "DATABASE_URL"); got != "explicit" {
+		t.Fatalf("got %q", got)
+	}
+}

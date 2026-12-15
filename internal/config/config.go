@@ -31,6 +31,16 @@ func Env(key, def string) string {
 	return def
 }
 
+// firstEnv returns the first non-empty variable among keys.
+func firstEnv(keys ...string) string {
+	for _, k := range keys {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 // EnvInt returns an integer variable or a default.
 func EnvInt(key string, def int) int {
 	if n, err := strconv.Atoi(os.Getenv(key)); err == nil {
@@ -44,7 +54,8 @@ func EnvInt(key string, def int) int {
 //
 //	MYSQL_DSN      e.g. lf:lf@tcp(localhost:3306)/localeforge?parseTime=true
 //	PG_DSN         e.g. postgres://lf:lf@localhost:5432/tm?sslmode=disable
-//	               (DATABASE_URL is accepted too, as set by Vercel's Neon integration)
+//	               (falls back to DATABASE_URL_UNPOOLED, POSTGRES_URL_NON_POOLING, DATABASE_URL,
+//	               which Vercel's Neon integration sets)
 //	               Both set:      MySQL stores strings, Postgres holds the translation memory.
 //	               PG_DSN only:   Postgres holds everything (serverless deploys).
 //	               Neither:       in-memory (local demo).
@@ -76,7 +87,9 @@ func Build() (*service.Service, func(), error) {
 	svc := &service.Service{Glossary: g, SourceLang: Env("SOURCE_LANG", "en-US")}
 
 	mysqlDSN := os.Getenv("MYSQL_DSN")
-	pgDSN := Env("PG_DSN", os.Getenv("DATABASE_URL"))
+	// PG_DSN wins. Otherwise use the variables Vercel's Neon integration sets,
+	// preferring the direct (unpooled) connection.
+	pgDSN := firstEnv("PG_DSN", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING", "DATABASE_URL")
 
 	var pg *sql.DB
 	if pgDSN != "" {
