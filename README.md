@@ -1,5 +1,9 @@
 # LocaleForge
 
+[![ci](https://github.com/shifatghazi/localeforge/actions/workflows/ci.yml/badge.svg)](https://github.com/shifatghazi/localeforge/actions/workflows/ci.yml)
+
+**Live demo: [localeforge-pi.vercel.app](https://localeforge-pi.vercel.app)**. It's a public read-only demo seeded with sample vehicle UI strings (German) and Release Notes (French). You can browse the review table, QA results, health report and exports. Editing requires the admin password. To view the Release Notes, type `release-notes` in the project box and pick `fr-FR`.
+
 **A localization pipeline for over-the-air (OTA) vehicle firmware.** LocaleForge takes UI strings and Release Notes from Qt Linguist (`.ts`) and XLIFF files, suggests translations with an LLM grounded in a translation memory (RAG), checks every string against release-blocking QA rules, gives reviewers a fast review table, and exports only approved strings back to the formats the firmware build uses.
 
 It is built for one failure mode in particular: a translation that breaks the car's UI. That includes a dropped `%1` that crashes string formatting, a German label that overflows its button, or a feature name that got translated. LocaleForge catches all three before they reach the fleet.
@@ -81,21 +85,21 @@ Without `EMBED_MODEL`, the translation memory uses a built-in hashed word and ch
 
 ## Deploy for free (Vercel + Neon)
 
-The server is a standard Go HTTP server, so Vercel's Go preset runs it from `cmd/server/main.go`, listening on `$PORT`. Neon provides free Postgres with pgvector. When only a Postgres connection string is set, LocaleForge keeps both the strings and the translation memory in that one database, and creates its own tables on start.
+The live demo runs on exactly this setup. The server is a standard Go HTTP server, so Vercel's Go preset runs it from `cmd/server/main.go`, listening on `$PORT`. Neon provides free Postgres with pgvector. When only a Postgres connection string is set, LocaleForge keeps both the strings and the translation memory in that one database, and creates its own tables on start.
 
-1. **Database.** Create a free project at [neon.com](https://neon.com) and copy its connection string. Use the direct one, not the `-pooler` host.
-2. **Vercel.** Import the GitHub repo at [vercel.com/new](https://vercel.com/new). `vercel.json` already selects the Go preset.
+1. **Vercel.** Import the GitHub repo at [vercel.com/new](https://vercel.com/new). `vercel.json` already selects the Go preset and a build command that resolves dependencies, so no local build is needed.
+2. **Database.** In the Vercel project, open **Storage → Create Database → Neon** (free plan) and connect it to the project. Leave the connection name empty and leave per-deployment branches off. The integration adds `DATABASE_URL` / `DATABASE_URL_UNPOOLED`, and the app uses the unpooled one automatically. To use your own Postgres instead, set `PG_DSN`.
 3. **Environment variables** (Project → Settings → Environment Variables):
 
    | Variable | Value |
    |---|---|
-   | `PG_DSN` | the Neon connection string |
+   | `PG_DSN` | optional: a Postgres connection string, if you aren't using the Neon integration |
    | `ADMIN_PASSWORD` | a long random password. Reads stay public; writes need `admin` + this password |
    | `DEMO_SEED` | `true`, to load the sample files into empty projects |
    | `DB_MAX_CONNS` | `3`, to keep serverless instances from exhausting the free plan's connections |
 
    Leave `LLM_API_KEY` unset for a free, public demo; the offline pseudo-localizer handles suggestions. If you add a real model key, keep `ADMIN_PASSWORD` set so strangers can't spend your credits.
-4. **Deploy**, then open the URL. The first request after an idle period is slower while Neon's compute wakes up.
+4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables take effect, then open the URL. The first request after an idle period is slower while Neon's compute wakes up.
 
 Not on Vercel: the background worker and Docker Compose. Serverless platforms don't run always-on processes, so use the **Pre-translate missing** button instead. For the full stack with MySQL and the worker, use `docker compose up` locally or any container host.
 
