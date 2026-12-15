@@ -1,0 +1,65 @@
+# Local stack: API + background worker + MySQL (strings) + Postgres/pgvector (translation memory).
+#   docker compose up --build      then open http://localhost:8080
+# Set LLM_API_KEY and LLM_MODEL in a .env file to use a real model; without them
+# the pipeline runs offline with the pseudo-localizer.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: localeforge
+      MYSQL_USER: lf
+      MYSQL_PASSWORD: lf
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - ./db/mysql:/docker-entrypoint-initdb.d:ro
+      - mysql-data:/var/lib/mysql
+    ports: ["3306:3306"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ulf", "-plf"]
+      interval: 5s
+      retries: 20
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: tm
+      POSTGRES_USER: lf
+      POSTGRES_PASSWORD: lf
+    volumes:
+      - ./db/postgres:/docker-entrypoint-initdb.d:ro
+      - pg-data:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lf -d tm"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: { context: ., args: { CMD: server } }
+    environment: &app-env
+      MYSQL_DSN: lf:lf@tcp(mysql:3306)/localeforge?parseTime=true
+      PG_DSN: postgres://lf:lf@postgres:5432/tm?sslmode=disable
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.x.ai/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_SEED: "true"
+    ports: ["8080:8080"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  worker:
+    build: { context: ., args: { CMD: worker } }
+    environment:
+      <<: *app-env
+      WORKER_PROJECT: ui
+      WORKER_LOCALES: de-DE,fr-FR
+      WORKER_INTERVAL: 30s
+    depends_on:
+      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  pg-data:

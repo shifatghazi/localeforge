@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="release_notes_2027.12" source-language="en-US" target-language="fr-FR" datatype="plaintext">
+    <body>
+      <trans-unit id="rn.title" maxwidth="30" size-unit="char">
+        <source>Holiday Update</source>
+        <target state="final">Mise à jour des fêtes</target>
+        <note>Release Notes headline</note>
+      </trans-unit>
+      <trans-unit id="rn.climate.body">
+        <source>You can now schedule cabin preconditioning from the mobile app.</source>
+        <target state="final">Vous pouvez désormais programmer le préconditionnement de l'habitacle depuis l'application mobile.</target>
+      </trans-unit>
+      <trans-unit id="rn.charging.body">
+        <source>Charge Port lights now show charging progress.</source>
+        <note>Body paragraph</note>
+      </trans-unit>
+      <trans-unit id="rn.media.body">
+        <source>Added new media sources to the {app_name} launcher.</source>
+      </trans-unit>
+      <trans-unit id="rn.ota.body">
+        <source>OTA updates now download in the background over Wi-Fi.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

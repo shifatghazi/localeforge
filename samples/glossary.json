@@ -1,0 +1,9 @@
+{
+  "do_not_translate": ["OTA", "Wi-Fi", "Bluetooth", "kWh", "kW"],
+  "terms": {
+    "Charge Port":     { "de": "Ladeanschluss", "fr": "port de recharge" },
+    "Charge Limit":    { "de": "Ladelimit",     "fr": "limite de charge" },
+    "Software update": { "de": "Softwareupdate", "fr": "mise à jour logicielle" },
+    "Defrost":         { "de": "Entfrosten",    "fr": "dégivrage" }
+  }
+}

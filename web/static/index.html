@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LocaleForge · Firmware Localization Review</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
+  <style>
+    body { background: #f6f7f9; }
+    .source { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+    .meta { font-size: .75rem; color: #6c757d; }
+    textarea.translation { font-size: .9rem; min-width: 18rem; }
+    .issue { font-size: .75rem; }
+    .stat { font-size: 1.6rem; font-weight: 600; }
+    td { vertical-align: top; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark mb-3">
+  <div class="container-fluid">
+    <span class="navbar-brand">LocaleForge <small class="text-secondary">OTA firmware localization</small></span>
+    <div class="d-flex gap-2">
+      <input id="project" class="form-control form-control-sm" value="ui" style="width:8rem" aria-label="Project">
+      <select id="locale" class="form-select form-select-sm" style="width:8rem" aria-label="Locale">
+        <option value="de-DE">de-DE</option><option value="fr-FR">fr-FR</option><option value="es-ES">es-ES</option><option value="ja-JP">ja-JP</option><option value="zh-CN">zh-CN</option>
+      </select>
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid">
+  <div class="row g-3 mb-3" id="health">
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">Coverage</div><div class="stat" id="h-coverage">–</div></div></div></div>
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">Approved / total</div><div class="stat" id="h-approved">–</div></div></div></div>
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">Awaiting review</div><div class="stat" id="h-review">–</div></div></div></div>
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">QA errors</div><div class="stat text-danger" id="h-qa">–</div></div></div></div>
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">Model first-pass QA rate</div><div class="stat" id="h-firstpass">–</div></div></div></div>
+    <div class="col"><div class="card"><div class="card-body"><div class="meta">Release ready</div><div class="stat" id="h-ready">–</div></div></div></div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+      <form id="upload" class="d-flex gap-2">
+        <input type="file" name="file" accept=".ts,.xlf,.xliff" class="form-control form-control-sm" required>
+        <button class="btn btn-sm btn-primary">Import</button>
+      </form>
+      <div class="vr mx-2"></div>
+      <select id="status" class="form-select form-select-sm" style="width:11rem" aria-label="Status filter">
+        <option value="">All statuses</option>
+        <option value="missing">Missing</option>
+        <option value="suggested">Suggested</option>
+        <option value="draft">Draft</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <button id="pretranslate" class="btn btn-sm btn-outline-secondary">Pre-translate missing</button>
+      <div class="ms-auto d-flex gap-2">
+        <a id="export-ts" class="btn btn-sm btn-outline-success">Export .ts</a>
+        <a id="export-xliff" class="btn btn-sm btn-outline-success">Export XLIFF</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="readonly" class="alert alert-secondary d-none" role="note">
+    <strong>Public demo.</strong> Browse strings, QA results, the health report and exports freely.
+    Importing, suggesting and approving require the admin password.
+  </div>
+  <div id="toast" class="alert d-none" role="status"></div>
+
+  <div class="card">
+    <div class="card-body">
+      <table id="strings" class="table table-sm table-hover w-100">
+        <thead><tr><th>ID</th><th>Context</th><th>Source</th><th>Translation</th><th>Status</th><th>Actions</th></tr></thead>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
