@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -300,5 +301,20 @@ func TestIsSandboxProject(t *testing.T) {
 		if got := IsSandboxProject(p); got != want {
 			t.Errorf("IsSandboxProject(%q) = %v, want %v", p, got, want)
 		}
+	}
+}
+
+func TestSuggestEncodesEmptyListsAsArrays(t *testing.T) {
+	s := newService(t, llm.PseudoTranslator{})
+	importSample(t, s)
+	// No approved translation is similar to this string, so there are no
+	// memory matches; the API must still send [] (the UI reads .length).
+	sug, err := s.Suggest(context.Background(), "ui", unitID(t, s, "Cabin Overheat Protection"), "de-DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(sug)
+	if strings.Contains(string(b), `"memory":null`) || strings.Contains(string(b), `"glossary":null`) {
+		t.Fatalf("empty lists encoded as null: %s", b)
 	}
 }

@@ -94,7 +94,7 @@ $(function () {
   $('#strings').on('click', '.act-suggest', function () {
     const $b = $(this).prop('disabled', true).text('…');
     $.post(api(`/strings/${$(this).data('id')}/suggest?locale=${locale()}`))
-      .done((s) => toast(`Suggested in ${s.attempts} attempt(s) using ${s.memory.length} memory match(es)`))
+      .done((s) => toast(`Suggested in ${s.attempts} attempt(s) using ${(s.memory || []).length} memory match(es)`))
       .fail((x) => toast(x.responseJSON?.error || 'Suggest failed', 'danger'))
       .always(() => { $b.prop('disabled', false).text('Suggest'); refresh(); });
   });

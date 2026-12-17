@@ -164,6 +164,14 @@ func (s *Service) Suggest(ctx context.Context, project string, unitID int64, loc
 		return Suggestion{}, err
 	}
 	out := Suggestion{Memory: matches, Glossary: s.Glossary.Hits(u.Source, locale)}
+	// Encode "no matches" as [] rather than null, so API clients can always
+	// treat these as lists.
+	if out.Memory == nil {
+		out.Memory = []tm.Match{}
+	}
+	if out.Glossary == nil {
+		out.Glossary = []qa.Hit{}
+	}
 
 	// An exact match that was already approved is reused verbatim:
 	// consistent wording across screens, and no model cost.
