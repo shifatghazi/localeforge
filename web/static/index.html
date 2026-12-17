@@ -66,6 +66,20 @@
     <strong>Public demo.</strong> Browse strings, QA results, the health report and exports freely.
     Importing, suggesting and approving require the admin password.
   </div>
+  <div id="sandbox" class="alert alert-primary d-none" role="note">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+      <div>
+        <strong>This is your own sandbox.</strong> It's a private copy of the sample vehicle-UI project (German), so you can try everything without signing in.
+        <ol class="mb-1 mt-2">
+          <li>Find <code>Open Charge Port</code> (the button fits 20 characters). Change the German to <code>Ladeanschlussklappe jetzt öffnen</code> and click <b>Approve</b>. It gets blocked for being too long.</li>
+          <li>Set the status filter to <b>Missing</b> and click <b>Suggest</b> on a string, or click <b>Pre-translate missing</b>.</li>
+          <li>Click <b>Export .ts</b> to download only the approved strings, the file a firmware build would use.</li>
+        </ol>
+        <span class="meta">This demo has no AI key, so suggestions come from an offline pseudo-translator. It accents the English and makes it about 30% longer on purpose, so you'll often see the length check catch it.</span>
+      </div>
+      <button id="sandbox-reset" class="btn btn-sm btn-outline-primary text-nowrap">Start over</button>
+    </div>
+  </div>
   <div id="toast" class="alert d-none" role="status"></div>
 
   <div class="card">

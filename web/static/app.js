@@ -137,6 +137,36 @@ $(function () {
 
   $('#locale, #status').on('change', refresh);
   $('#project').on('change', () => { table.ajax.url(api('/strings')); refresh(); });
-  $.getJSON('/api/config').done((c) => { if (c.read_only_public) $('#readonly').removeClass('d-none'); });
+  function useProject(name) {
+    $('#project').val(name);
+    table.ajax.url(api('/strings'));
+    refresh();
+  }
+
+  // Sandbox mode: each visitor edits a private copy of the sample project.
+  const SANDBOX_KEY = 'localeforge-sandbox';
+  function newSandbox() {
+    return $.post('/api/sandbox').done((r) => {
+      try { localStorage.setItem(SANDBOX_KEY, r.project); } catch (e) { /* storage unavailable */ }
+      $('#locale').val('de-DE');
+      useProject(r.project);
+    }).fail((x) => toast(x.responseJSON?.error || 'Could not create a sandbox', 'danger'));
+  }
+  function startSandbox() {
+    $('#sandbox').removeClass('d-none');
+    let saved = null;
+    try { saved = localStorage.getItem(SANDBOX_KEY); } catch (e) { /* storage unavailable */ }
+    if (!saved) return newSandbox();
+    // Reuse the visitor's sandbox if it still exists.
+    $.getJSON(`/api/projects/${encodeURIComponent(saved)}/report`)
+      .done((rep) => ((rep.locales || []).length ? useProject(saved) : newSandbox()))
+      .fail(newSandbox);
+  }
+  $('#sandbox-reset').on('click', newSandbox);
+
+  $.getJSON('/api/config').done((c) => {
+    if (c.sandbox) startSandbox();
+    else if (c.read_only_public) $('#readonly').removeClass('d-none');
+  });
   loadReport();
 });

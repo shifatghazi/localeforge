@@ -26,6 +26,12 @@ type Options struct {
 	// review, pretranslate) with HTTP Basic auth as user "admin". Read
 	// endpoints stay public, so a deployed demo can be browsed safely.
 	AdminPassword string
+
+	// Sandbox lets anonymous visitors create their own copy of the sample
+	// project (POST /api/sandbox) and suggest, review and pre-translate in it
+	// without the admin password. Importing and every other project stay
+	// protected. Sandbox edits never reach the shared translation memory.
+	Sandbox bool
 }
 
 // New builds the router. static holds the review UI (index.html, app.js).
@@ -36,19 +42,38 @@ func New(svc *service.Service, static fs.FS, opts Options) *gin.Engine {
 
 	h := &handlers{svc: svc}
 	auth := requireAdmin(opts.AdminPassword)
+	// sandboxOrAdmin opens an endpoint to anonymous visitors, but only inside
+	// their own sandbox project.
+	sandboxOrAdmin := func(c *gin.Context) {
+		if opts.Sandbox && service.IsSandboxProject(c.Param("project")) {
+			c.Next()
+			return
+		}
+		auth(c)
+	}
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	r.GET("/api/config", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"read_only_public": opts.AdminPassword != ""})
+		c.JSON(http.StatusOK, gin.H{"read_only_public": opts.AdminPassword != "", "sandbox": opts.Sandbox})
 	})
+	if opts.Sandbox {
+		r.POST("/api/sandbox", func(c *gin.Context) {
+			project, err := svc.NewSandbox(c.Request.Context())
+			if err != nil {
+				fail(c, http.StatusInternalServerError, err)
+				return
+			}
+			c.JSON(http.StatusCreated, gin.H{"project": project})
+		})
+	}
 
 	p := r.Group("/api/projects/:project")
 	p.GET("/strings", h.listStrings)
 	p.GET("/export", h.export)
 	p.GET("/report", h.report)
 	p.POST("/import", auth, h.importFile)
-	p.POST("/strings/:id/suggest", auth, h.suggest)
-	p.PUT("/strings/:id/translations/:locale", auth, h.review)
-	p.POST("/pretranslate", auth, h.pretranslate)
+	p.POST("/strings/:id/suggest", sandboxOrAdmin, h.suggest)
+	p.PUT("/strings/:id/translations/:locale", sandboxOrAdmin, h.review)
+	p.POST("/pretranslate", sandboxOrAdmin, h.pretranslate)
 
 	if static != nil {
 		r.StaticFS("/ui", http.FS(static))

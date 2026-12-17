@@ -251,3 +251,54 @@ func TestSeedIsIdempotent(t *testing.T) {
 		t.Fatalf("seeded %d ui and %d release-notes units", len(ui), len(rn))
 	}
 }
+
+func TestSandboxIsIsolatedFromTranslationMemory(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t, llm.PseudoTranslator{})
+	project, err := s.NewSandbox(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !IsSandboxProject(project) {
+		t.Fatalf("%q should be a sandbox project", project)
+	}
+	units, _ := s.Store.ListUnits(ctx, project)
+	if len(units) == 0 {
+		t.Fatal("sandbox has no strings")
+	}
+	var id int64
+	for _, u := range units {
+		if u.Source == "Open Charge Port" {
+			id = u.ID
+		}
+	}
+	// An anonymous visitor approves a (valid but odd) translation.
+	if _, err := s.Review(ctx, project, id, "de-DE", "Klappe auf", store.StatusApproved); err != nil {
+		t.Fatal(err)
+	}
+	// Neither the sandbox's imported approvals nor the visitor's edit may
+	// reach the shared translation memory.
+	vec, _ := s.Embedder.Embed(ctx, []string{"Open Charge Port"})
+	matches, err := s.Memory.Search(ctx, "de-DE", vec[0], 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 0 {
+		t.Fatalf("sandbox leaked into translation memory: %+v", matches)
+	}
+	// The length check still blocks approvals inside a sandbox.
+	if _, err := s.Review(ctx, project, id, "de-DE", "Ladeanschlussklappe jetzt öffnen", store.StatusApproved); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("expected ErrBlocked in sandbox, got %v", err)
+	}
+}
+
+func TestIsSandboxProject(t *testing.T) {
+	for p, want := range map[string]bool{
+		"sandbox-abc123xyz0": true, "ui": false, "release-notes": false,
+		"sandbox-": false, "sandbox-ABC123XYZ0": false, "sandbox-abc123xyz0/../ui": false,
+	} {
+		if got := IsSandboxProject(p); got != want {
+			t.Errorf("IsSandboxProject(%q) = %v, want %v", p, got, want)
+		}
+	}
+}

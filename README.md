@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/shifatghazi/localeforge/actions/workflows/ci.yml/badge.svg)](https://github.com/shifatghazi/localeforge/actions/workflows/ci.yml)
 
-**Live demo: [localeforge-pi.vercel.app](https://localeforge-pi.vercel.app)**. It's a public read-only demo seeded with sample vehicle UI strings (German) and Release Notes (French). You can browse the review table, QA results, health report and exports. Editing requires the admin password. To view the Release Notes, type `release-notes` in the project box and pick `fr-FR`.
+**Live demo: [localeforge-pi.vercel.app](https://localeforge-pi.vercel.app)**. Every visitor gets their own sandbox: a private copy of the sample vehicle UI strings (German) where you can suggest, edit, approve and export without signing in. Try making a translation too long for its button and approving it. The shared projects stay read-only; to view the Release Notes, type `release-notes` in the project box and pick `fr-FR`.
 
 **A localization pipeline for over-the-air (OTA) vehicle firmware.** LocaleForge takes UI strings and Release Notes from Qt Linguist (`.ts`) and XLIFF files, suggests translations with an LLM grounded in a translation memory (RAG), checks every string against release-blocking QA rules, gives reviewers a fast review table, and exports only approved strings back to the formats the firmware build uses.
 
@@ -96,6 +96,7 @@ The live demo runs on exactly this setup. The server is a standard Go HTTP serve
    | `PG_DSN` | optional: a Postgres connection string, if you aren't using the Neon integration |
    | `ADMIN_PASSWORD` | a long random password. Reads stay public; writes need `admin` + this password |
    | `DEMO_SEED` | `true`, to load the sample files into empty projects |
+   | `DEMO_SANDBOX` | `true`, to give each visitor a private, editable copy of the sample project. Sandbox edits never reach the shared translation memory, and importing stays admin-only |
    | `DB_MAX_CONNS` | `3`, to keep serverless instances from exhausting the free plan's connections |
 
    Leave `LLM_API_KEY` unset for a free, public demo; the offline pseudo-localizer handles suggestions. If you add a real model key, keep `ADMIN_PASSWORD` set so strangers can't spend your credits.

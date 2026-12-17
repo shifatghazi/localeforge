@@ -4,8 +4,10 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -120,7 +122,7 @@ func (s *Service) Import(ctx context.Context, project, filename string, data []b
 			return res, err
 		}
 		res.Translations++
-		if status == store.StatusApproved {
+		if status == store.StatusApproved && !IsSandboxProject(project) {
 			if err := s.remember(ctx, locale, u.Source, u.Target); err != nil {
 				return res, err
 			}
@@ -243,7 +245,9 @@ func (s *Service) Review(ctx context.Context, project string, unitID int64, loca
 	if err := s.Store.SaveTranslation(ctx, t); err != nil {
 		return t, err
 	}
-	if status == store.StatusApproved {
+	// Sandbox edits come from anonymous demo visitors, so they never reach the
+	// shared translation memory that other projects' suggestions draw on.
+	if status == store.StatusApproved && !IsSandboxProject(project) {
 		if err := s.remember(ctx, locale, u.Source, text); err != nil {
 			return t, err
 		}
@@ -404,4 +408,29 @@ func (s *Service) Seed(ctx context.Context) (bool, error) {
 		seeded = true
 	}
 	return seeded, nil
+}
+
+// sandboxRe matches the throwaway projects that public demo visitors edit.
+var sandboxRe = regexp.MustCompile(`^sandbox-[a-z0-9]{10}$`)
+
+// IsSandboxProject reports whether project is a public demo sandbox.
+func IsSandboxProject(project string) bool { return sandboxRe.MatchString(project) }
+
+// NewSandbox creates a private copy of the sample vehicle UI project for one
+// demo visitor and returns its name. Sandbox edits never touch the shared
+// translation memory (see Review and Import).
+func (s *Service) NewSandbox(ctx context.Context) (string, error) {
+	const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+	b := make([]byte, 10)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	for i := range b {
+		b[i] = alphabet[int(b[i])%len(alphabet)]
+	}
+	project := "sandbox-" + string(b)
+	if _, err := s.Import(ctx, project, "vehicle_ui_de.ts", samples.VehicleUIDE, ""); err != nil {
+		return "", fmt.Errorf("create sandbox: %w", err)
+	}
+	return project, nil
 }

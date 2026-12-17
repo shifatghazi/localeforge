@@ -39,8 +39,11 @@ func main() {
 		log.Print("WARNING: ADMIN_PASSWORD is not set; anyone who can reach this server can edit data")
 	}
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           api.New(svc, web.Static(), api.Options{AdminPassword: adminPassword}),
+		Addr: addr,
+		Handler: api.New(svc, web.Static(), api.Options{
+			AdminPassword: adminPassword,
+			Sandbox:       config.Env("DEMO_SANDBOX", "") == "true",
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

@@ -177,3 +177,52 @@ func TestAdminPasswordProtectsWrites(t *testing.T) {
 		t.Fatalf("config: %s", w.Body)
 	}
 }
+
+func TestSandboxOpensOnlyVisitorProjects(t *testing.T) {
+	h := newTestServerWith(t, Options{AdminPassword: "s3cret", Sandbox: true})
+
+	w := do(t, h, http.MethodPost, "/api/sandbox", nil, "")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create sandbox: %d %s", w.Code, w.Body)
+	}
+	var created struct{ Project string }
+	if err := json.Unmarshal(w.Body.Bytes(), &created); err != nil || !service.IsSandboxProject(created.Project) {
+		t.Fatalf("bad sandbox response %s (%v)", w.Body, err)
+	}
+	base := "/api/projects/" + created.Project
+
+	// Suggest, review and pre-translate work without credentials in the sandbox.
+	if w := do(t, h, http.MethodPost, base+"/pretranslate?locale=de-DE", nil, ""); w.Code != http.StatusOK {
+		t.Fatalf("sandbox pretranslate: %d %s", w.Code, w.Body)
+	}
+	if w := do(t, h, http.MethodPost, base+"/strings/1/suggest?locale=de-DE", nil, ""); w.Code != http.StatusOK {
+		t.Fatalf("sandbox suggest: %d %s", w.Code, w.Body)
+	}
+	// Approving a broken string is still blocked by QA (422, not 401).
+	body := []byte(`{"text":"","status":"approved"}`)
+	if w := do(t, h, http.MethodPut, base+"/strings/1/translations/de-DE", body, "application/json"); w.Code == http.StatusUnauthorized {
+		t.Fatalf("sandbox review must not ask for credentials")
+	}
+
+	// Importing, and writes to any other project, still need the password.
+	if w := do(t, h, http.MethodPost, base+"/import", nil, ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("sandbox import must stay protected, got %d", w.Code)
+	}
+	if w := do(t, h, http.MethodPost, "/api/projects/ui/pretranslate?locale=de-DE", nil, ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("non-sandbox writes must stay protected, got %d", w.Code)
+	}
+	if w := do(t, h, http.MethodPost, "/api/projects/sandbox-x/pretranslate?locale=de-DE", nil, ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("malformed sandbox names must stay protected, got %d", w.Code)
+	}
+
+	if w := do(t, h, http.MethodGet, "/api/config", nil, ""); !strings.Contains(w.Body.String(), `"sandbox":true`) {
+		t.Fatalf("config: %s", w.Body)
+	}
+}
+
+func TestSandboxDisabledByDefault(t *testing.T) {
+	h := newTestServerWith(t, Options{AdminPassword: "s3cret"})
+	if w := do(t, h, http.MethodPost, "/api/sandbox", nil, ""); w.Code != http.StatusNotFound {
+		t.Fatalf("sandbox endpoint should not exist when disabled, got %d", w.Code)
+	}
+}
